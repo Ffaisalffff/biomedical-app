@@ -246,6 +246,35 @@ struct Pill: View {
     }
 }
 
+
+struct LinkCard: View {
+    let title: String; let subtitle: String; let url: String; var pill: String? = nil
+    @Environment(\.openURL) private var openURL
+    var body: some View {
+        Button {
+            if let u = URL(string: url) { openURL(u) }
+        } label: {
+            Card {
+                if let pill { HStack { Pill(text: pill, amber: true); Spacer() } }
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title).font(.headline).foregroundStyle(Color.spaceText)
+                            .multilineTextAlignment(.leading)
+                        Text(subtitle).font(.subheadline).foregroundStyle(Color.spaceMuted)
+                            .multilineTextAlignment(.leading)
+                        Label("افتح الموقع الرسمي", systemImage: "arrow.up.left.square.fill")
+                            .font(.subheadline.bold()).foregroundStyle(Color.spacePrimary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.left").foregroundStyle(Color.spaceMuted)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+    }
+}
+
 struct TodayView: View {
     var body: some View {
         VStack(spacing: 12) {
@@ -265,14 +294,16 @@ struct TodayView: View {
 }
 
 struct JobsView: View {
+    private let jobs: [(String, String, String)] = [
+        ("جدارات — بوابة التوظيف الحكومي", "وظائف القطاعين العام والخاص بالرياض", "https://jadarat.sa/"),
+        ("تمهير — التدريب على رأس العمل", "فرص تدريب الخريجين عبر طاقات", "https://www.taqat.sa/"),
+        ("مستشفى الملك فيصل التخصصي — التوظيف", "وظائف وتدريب بالرياض", "https://www.kfshrc.edu.sa/careers"),
+    ]
     var body: some View {
         VStack(spacing: 12) {
-            SectionHeader(title: "الوظائف وفرص التدريب", subtitle: "فرص الرياض مرتبة بالأقرب موعداً")
-            ForEach(["جدارات — بوابة التوظيف الحكومي", "تمهير — التدريب على رأس العمل", "مستشفيات الرياض الكبرى — صفحات التوظيف"], id: \.self) { item in
-                Card {
-                    HStack { Pill(text: "فرصة", amber: true); Spacer() }
-                    Text(item).font(.headline).foregroundStyle(Color.spaceText)
-                }
+            SectionHeader(title: "الوظائف وفرص التدريب", subtitle: "اضغط أي بطاقة لفتح الموقع الرسمي")
+            ForEach(jobs, id: \.0) { job in
+                LinkCard(title: job.0, subtitle: job.1, url: job.2, pill: "فرصة")
             }
         }
     }
@@ -396,22 +427,19 @@ struct DeviceDetailView: View {
 }
 
 struct SitesView: View {
-    private let sites = [
-        ("الهيئة العامة للغذاء والدواء SFDA", "تنظيم الأجهزة الطبية وتراخيصها بالسعودية"),
-        ("الهيئة السعودية للتخصصات الصحية", "التصنيف المهني والتسجيل"),
-        ("الهيئة السعودية للمهندسين", "العضوية والاعتماد المهني"),
-        ("جدارات", "بوابة التوظيف الحكومي"),
-        ("تمهير", "التدريب على رأس العمل"),
-        ("PhysioNet", "بيانات إشارات حيوية للبحث والمشاريع"),
+    private let sites: [(String, String, String)] = [
+        ("الهيئة العامة للغذاء والدواء SFDA", "تنظيم الأجهزة الطبية وتراخيصها بالسعودية", "https://www.sfda.gov.sa/"),
+        ("الهيئة السعودية للتخصصات الصحية", "التصنيف المهني والتسجيل", "https://scfhs.org.sa/"),
+        ("الهيئة السعودية للمهندسين", "العضوية والاعتماد المهني", "https://www.saudieng.sa/"),
+        ("جدارات", "بوابة التوظيف الحكومي", "https://jadarat.sa/"),
+        ("تمهير — طاقات", "التدريب على رأس العمل", "https://www.taqat.sa/"),
+        ("PhysioNet", "بيانات إشارات حيوية للبحث والمشاريع", "https://physionet.org/"),
     ]
     var body: some View {
         VStack(spacing: 12) {
-            SectionHeader(title: "مواقع تفيدنا", subtitle: "جهات وبوابات تهم تخصصك")
+            SectionHeader(title: "مواقع تفيدنا", subtitle: "اضغط أي بطاقة لفتح الموقع الرسمي")
             ForEach(sites, id: \.0) { site in
-                Card {
-                    Text(site.0).font(.headline).foregroundStyle(Color.spaceText)
-                    Text("وش يفيدك: \(site.1)").font(.subheadline).foregroundStyle(Color.spaceMuted)
-                }
+                LinkCard(title: site.0, subtitle: "وش يفيدك: \(site.1)", url: site.2)
             }
         }
     }
