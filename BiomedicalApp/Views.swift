@@ -49,7 +49,7 @@ struct LockView: View {
                     .frame(width: 84, height: 84)
                     .background(Color.pulse.opacity(0.14))
                     .clipShape(RoundedRectangle(cornerRadius: 24))
-                Text("تطبيق المهندس فيصل").font(.title.bold()).foregroundStyle(.white)
+                Text("Faisal Engineer App").font(.title.bold()).foregroundStyle(.white)
                 Text("أدخل رمز الدخول لفتح التطبيق").foregroundStyle(Color.pulseText)
                 HStack(spacing: 16) {
                     ForEach(0..<3, id: \.self) { i in
@@ -149,7 +149,7 @@ struct HomeView: View {
             }
             Text("كل شي يخص تخصصك، في مكان واحد")
                 .font(.title2.bold()).foregroundStyle(.white)
-            Text("تطبيق المهندس فيصل — الهندسة الطبية الحيوية")
+            Text("Faisal Engineer App — الهندسة الطبية الحيوية")
                 .font(.subheadline).foregroundStyle(Color(hex: 0xcfe8de))
             ECGLine(color: .pulse).frame(height: 44)
             HStack(spacing: 8) {
