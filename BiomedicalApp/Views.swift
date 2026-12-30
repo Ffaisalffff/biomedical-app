@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 
 struct RootView: View {
     @State private var unlocked = false
@@ -16,7 +17,7 @@ struct LockView: View {
     let unlock: () -> Void
     @State private var code = ""
     @State private var error = false
-    private let correctCode = "622"
+    private let correctCodeHash = "fc47b34e36f4032acd1ca2192a7b9b097011ccbfe3d8e27b04bb6999e000578d"
 
     var body: some View {
         VStack(spacing: 24) {
@@ -80,7 +81,7 @@ struct LockView: View {
         guard code.count < 3 else { return }
         code += key
         if code.count == 3 {
-            if code == correctCode {
+            if SHA256.hash(data: Data(code.utf8)).map({ String(format: "%02x", $0) }).joined() == correctCodeHash {
                 unlock()
             } else {
                 error = true
