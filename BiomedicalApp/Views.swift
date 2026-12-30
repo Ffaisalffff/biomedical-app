@@ -114,6 +114,8 @@ enum Section: String, CaseIterable, Identifiable {
 struct HomeView: View {
     let lock: () -> Void
     @State private var section: Section = .today
+    @StateObject private var newsLoader = FeedLoader(kind: .today)
+    @StateObject private var jobsLoader = FeedLoader(kind: .jobs)
 
     var body: some View {
         NavigationStack {
@@ -123,6 +125,10 @@ struct HomeView: View {
                     tabsCard
                     content
                 }.padding(14)
+            }
+            .refreshable {
+                if section == .today { await newsLoader.load() }
+                if section == .jobs { await jobsLoader.load() }
             }
             .background(Color.spaceBg)
             .navigationBarHidden(true)
@@ -185,8 +191,8 @@ struct HomeView: View {
 
     @ViewBuilder private var content: some View {
         switch section {
-        case .today: TodayView()
-        case .jobs: JobsView()
+        case .today: TodayView(loader: newsLoader)
+        case .jobs: JobsView(loader: jobsLoader)
         case .roadmap: RoadmapView()
         case .maintenance: MaintenanceView()
         case .sites: SitesView()
@@ -275,25 +281,195 @@ struct LinkCard: View {
     }
 }
 
-struct TodayView: View {
-    var body: some View {
-        VStack(spacing: 12) {
-            SectionHeader(title: "خلاصة اليوم", subtitle: "أخبار ومؤتمرات تخصصك مرتبة زمنياً")
-            Card {
-                Pill(text: "ابدأ من هنا")
-                Text("راجع خارطة الطريق وصيانة الأجهزة، وذاكر سؤالاً واحداً اليوم.")
-                    .foregroundStyle(Color.spaceText)
+
+// MARK: - Live feeds (RSS, no keys)
+struct LiveItem: Identifiable {
+    var id: String { link }
+    let title: String; let link: String; let source: String
+    let category: String; let date: Date?
+}
+enum FeedKind { case today, jobs }
+
+@MainActor final class FeedLoader: ObservableObject {
+    @Published var items: [LiveItem] = []
+    @Published var loading = false
+    @Published var failed = false
+    @Published var lastUpdated: Date? = nil
+    let kind: FeedKind
+    init(kind: FeedKind) { self.kind = kind }
+    private var queries: [(String, String)] {
+        switch kind {
+        case .today: return [
+            ("أخبار", "\"أجهزة طبية\" السعودية"),
+            ("أخبار", "\"هندسة طبية حيوية\""),
+            ("أخبار", "\"ذكاء اصطناعي\" طبي أجهزة"),
+            ("مؤتمرات", "مؤتمر أجهزة طبية السعودية"),
+            ("مؤتمرات", "مؤتمر هندسة طبية حيوية الرياض"),
+            ("مؤتمرات", "ملتقى صحي مؤتمر الرياض أجهزة")]
+        case .jobs: return [
+            ("وظائف", "وظائف فني أجهزة طبية الرياض"),
+            ("وظائف", "وظائف مهندس طبي حيوي السعودية"),
+            ("تدريب", "تدريب أجهزة طبية تمهير"),
+            ("وظائف", "biomedical engineer jobs Riyadh Saudi")]
+        }
+    }
+    func load() async {
+        if loading { return }
+        loading = true; failed = false
+        var all: [LiveItem] = []
+        await withTaskGroup(of: [LiveItem].self) { group in
+            for (cat, q) in queries {
+                group.addTask { await Self.fetch(category: cat, query: q) }
             }
-            Card {
-                Pill(text: "فرصة", amber: true)
-                Text("تابع وظائف وتدريب الرياض من قسم وظائف وبوابتي جدارات وتمهير.")
-                    .foregroundStyle(Color.spaceText)
-            }
+            for await part in group { all += part }
+        }
+        var seen = Set<String>(); var unique: [LiveItem] = []
+        for item in all.sorted(by: { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }) {
+            if seen.insert(item.link).inserted { unique.append(item) }
+        }
+        if unique.isEmpty { failed = true } else { items = Array(unique.prefix(40)) }
+        lastUpdated = Date()
+        loading = false
+    }
+    private static func fetch(category: String, query: String) async -> [LiveItem] {
+        var c = URLComponents(string: "https://news.google.com/rss/search")!
+        c.queryItems = [URLQueryItem(name: "q", value: query),
+                        URLQueryItem(name: "hl", value: "ar"),
+                        URLQueryItem(name: "gl", value: "SA"),
+                        URLQueryItem(name: "ceid", value: "SA:ar")]
+        guard let url = c.url else { return [] }
+        var req = URLRequest(url: url); req.timeoutInterval = 20
+        req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return [] }
+        return RSSParser(category: category).parse(data)
+    }
+}
+
+final class RSSParser: NSObject, XMLParserDelegate {
+    let category: String
+    init(category: String) { self.category = category }
+    private var items: [LiveItem] = []
+    private var current: [String: String] = [:]
+    private var field = ""; private var text = ""; private var inItem = false
+    func parse(_ data: Data) -> [LiveItem] {
+        let parser = XMLParser(data: data); parser.delegate = self; parser.parse()
+        return items
+    }
+    func parser(_ p: XMLParser, didStartElement e: String, namespaceURI: String?,
+                qualifiedName q: String?, attributes a: [String: String]) {
+        if e == "item" { inItem = true; current = [:] }
+        field = e; text = ""
+    }
+    func parser(_ p: XMLParser, foundCharacters s: String) { if inItem { text += s } }
+    func parser(_ p: XMLParser, didEndElement e: String, namespaceURI: String?, qualifiedName q: String?) {
+        if inItem && ["title","link","pubDate","source"].contains(e) {
+            current[e] = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if e == "item" {
+            inItem = false
+            guard let title = current["title"], let link = current["link"],
+                  !title.isEmpty, link.hasPrefix("http") else { return }
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+            items.append(LiveItem(title: title, link: link,
+                                  source: current["source"] ?? "Google News",
+                                  category: category, date: f.date(from: current["pubDate"] ?? "")))
         }
     }
 }
 
+struct RefreshBar: View {
+    @ObservedObject var loader: FeedLoader
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { Task { await loader.load() } } label: {
+                Label(loader.loading ? "يحدّث…" : "حدّث الآن", systemImage: "arrow.clockwise")
+                    .font(.subheadline.bold()).foregroundStyle(.white)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .background(Color.spacePrimary).clipShape(Capsule())
+            }.disabled(loader.loading)
+            if loader.loading { ProgressView() }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("آخر تحديث").font(.caption).foregroundStyle(Color.spaceMuted)
+                Text(loader.lastUpdated.map(Self.format) ?? "لسا ما تحدّث")
+                    .font(.caption.bold()).foregroundStyle(Color.spaceText)
+            }
+        }
+        .padding(12).background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.spaceBorder))
+    }
+    static func format(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "ar_SA")
+        f.timeZone = TimeZone(identifier: "Asia/Riyadh")
+        f.dateFormat = "d MMM، h:mm a"; return f.string(from: d)
+    }
+}
+
+struct LiveItemCard: View {
+    let item: LiveItem
+    @Environment(\.openURL) private var openURL
+    var body: some View {
+        Button { if let u = URL(string: item.link) { openURL(u) } } label: {
+            Card {
+                HStack(spacing: 8) {
+                    Pill(text: item.category, amber: item.category != "أخبار")
+                    Text(item.source).font(.caption).foregroundStyle(Color.spaceMuted).lineLimit(1)
+                    Spacer()
+                    if let d = item.date {
+                        Text(RefreshBar.format(d)).font(.caption).foregroundStyle(Color.spaceMuted)
+                    }
+                }
+                Text(item.title).font(.headline).foregroundStyle(Color.spaceText)
+                    .multilineTextAlignment(.leading)
+                Label("افتح الخبر", systemImage: "arrow.up.left.square.fill")
+                    .font(.subheadline.bold()).foregroundStyle(Color.spacePrimary)
+            }
+        }.buttonStyle(.plain)
+    }
+}
+
+struct TodayView: View {
+    @ObservedObject var loader: FeedLoader
+    @State private var filter = "الكل"
+    private var shown: [LiveItem] {
+        filter == "الكل" ? loader.items : loader.items.filter { $0.category == filter }
+    }
+    var body: some View {
+        VStack(spacing: 12) {
+            SectionHeader(title: "خلاصة اليوم", subtitle: "أخبار الأجهزة الطبية والذكاء الطبي والمؤتمرات — اسحب للتحديث")
+            RefreshBar(loader: loader)
+            HStack(spacing: 8) {
+                ForEach(["الكل", "أخبار", "مؤتمرات"], id: \.self) { f in
+                    Button(f) { filter = f }
+                        .font(.subheadline.bold())
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .background(filter == f ? Color.spacePrimary : Color.white)
+                        .foregroundStyle(filter == f ? Color.white : Color.spaceMuted)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(Color.spaceBorder))
+                }
+                Spacer()
+            }
+            if loader.loading && loader.items.isEmpty {
+                Card { HStack { ProgressView(); Text("نجيب أحدث الأخبار والمؤتمرات…") } }
+            } else if loader.failed && loader.items.isEmpty {
+                Card {
+                    Text("ما قدرنا نجيب الأخبار، تأكد من النت واضغط حدّث الآن.")
+                        .foregroundStyle(Color.spaceDanger)
+                }
+            } else if shown.isEmpty {
+                Card { Text("ما فيه عناصر بهذا القسم حالياً، جرّب التحديث.").foregroundStyle(Color.spaceMuted) }
+            }
+            ForEach(shown) { LiveItemCard(item: $0) }
+        }
+        .task { if loader.items.isEmpty { await loader.load() } }
+    }
+}
+
 struct JobsView: View {
+    @ObservedObject var loader: FeedLoader
     private let jobs: [(String, String, String)] = [
         ("جدارات — بوابة التوظيف الحكومي", "وظائف القطاعين العام والخاص بالرياض", "https://jadarat.sa/"),
         ("تمهير — التدريب على رأس العمل", "فرص تدريب الخريجين عبر طاقات", "https://www.taqat.sa/"),
@@ -301,11 +477,20 @@ struct JobsView: View {
     ]
     var body: some View {
         VStack(spacing: 12) {
-            SectionHeader(title: "الوظائف وفرص التدريب", subtitle: "اضغط أي بطاقة لفتح الموقع الرسمي")
+            SectionHeader(title: "الوظائف وفرص التدريب", subtitle: "فرص حية بالسعودية — اسحب للتحديث")
+            RefreshBar(loader: loader)
+            if loader.loading && loader.items.isEmpty {
+                Card { HStack { ProgressView(); Text("نجيب أحدث الوظائف والتدريب…") } }
+            } else if loader.failed && loader.items.isEmpty {
+                Card { Text("ما قدرنا نجيب الفرص، تأكد من النت واضغط حدّث الآن.").foregroundStyle(Color.spaceDanger) }
+            }
+            ForEach(loader.items) { LiveItemCard(item: $0) }
+            SectionHeader(title: "بوابات رسمية", subtitle: "اضغط أي بطاقة لفتح الموقع الرسمي")
             ForEach(jobs, id: \.0) { job in
                 LinkCard(title: job.0, subtitle: job.1, url: job.2, pill: "فرصة")
             }
         }
+        .task { if loader.items.isEmpty { await loader.load() } }
     }
 }
 
@@ -426,20 +611,35 @@ struct DeviceDetailView: View {
     }
 }
 
+
 struct SitesView: View {
-    private let sites: [(String, String, String)] = [
+    private let local: [(String, String, String)] = [
         ("الهيئة العامة للغذاء والدواء SFDA", "تنظيم الأجهزة الطبية وتراخيصها بالسعودية", "https://www.sfda.gov.sa/"),
-        ("الهيئة السعودية للتخصصات الصحية", "التصنيف المهني والتسجيل", "https://scfhs.org.sa/"),
         ("الهيئة السعودية للمهندسين", "العضوية والاعتماد المهني", "https://www.saudieng.sa/"),
+        ("الهيئة السعودية للتخصصات الصحية", "التصنيف المهني والتسجيل", "https://scfhs.org.sa/"),
         ("جدارات", "بوابة التوظيف الحكومي", "https://jadarat.sa/"),
         ("تمهير — طاقات", "التدريب على رأس العمل", "https://www.taqat.sa/"),
+        ("CBAHI — اعتماد المنشآت الصحية", "معايير سلامة الأجهزة والمرافق", "https://www.cbahi.gov.sa/"),
+    ]
+    private let global: [(String, String, String)] = [
+        ("IEEE EMBS", "جمعية الهندسة الطبية والحيوية العالمية", "https://www.embs.org/"),
+        ("BMES", "جمعية الهندسة الطبية الحيوية", "https://www.bmes.org/"),
         ("PhysioNet", "بيانات إشارات حيوية للبحث والمشاريع", "https://physionet.org/"),
+        ("FDA — الأجهزة الطبية", "تنظيم وسلامة الأجهزة الطبية بأمريكا", "https://www.fda.gov/medical-devices"),
+        ("ECRI", "سلامة وتقييم التقنيات الصحية", "https://www.ecri.org/"),
+        ("AAMI", "معايير وإدارة التقنيات الصحية", "https://www.aami.org/"),
+        ("IFMBE", "الاتحاد الدولي للهندسة الطبية والحيوية", "https://ifmbe.org/"),
     ]
     var body: some View {
         VStack(spacing: 12) {
-            SectionHeader(title: "مواقع تفيدنا", subtitle: "اضغط أي بطاقة لفتح الموقع الرسمي")
-            ForEach(sites, id: \.0) { site in
-                LinkCard(title: site.0, subtitle: "وش يفيدك: \(site.1)", url: site.2)
+            SectionHeader(title: "مواقع تفيدنا", subtitle: "مواقع الهندسة الطبية محلياً وعالمياً")
+            SectionHeader(title: "محلياً — السعودية", subtitle: "جهات رسمية وبوابات توظيف وتدريب")
+            ForEach(local, id: \.0) { site in
+                LinkCard(title: site.0, subtitle: "وش يفيدك: \(site.1)", url: site.2, pill: "محلي")
+            }
+            SectionHeader(title: "عالمياً", subtitle: "جمعيات ومعايير وبيانات بحثية")
+            ForEach(global, id: \.0) { site in
+                LinkCard(title: site.0, subtitle: "وش يفيدك: \(site.1)", url: site.2, pill: "عالمي")
             }
         }
     }
