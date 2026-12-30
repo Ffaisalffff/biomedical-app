@@ -1,0 +1,106 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		00000000000000000000A113 /* BiomedicalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A102 /* BiomedicalApp.swift */; };
+		00000000000000000000A114 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A103 /* Models.swift */; };
+		00000000000000000000A115 /* Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A104 /* Data.swift */; };
+		00000000000000000000A116 /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A105 /* Views.swift */; };
+		00000000000000000000A117 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A106 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+		00000000000000000000A102 /* BiomedicalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiomedicalApp.swift; sourceTree = "<group>"; };
+		00000000000000000000A103 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		00000000000000000000A104 /* Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Data.swift; sourceTree = "<group>"; };
+		00000000000000000000A105 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		00000000000000000000A106 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		00000000000000000000A109 /* BiomedicalApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BiomedicalApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+/* Begin PBXFrameworksBuildPhase section */
+		00000000000000000000A10C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+/* Begin PBXGroup section */
+		00000000000000000000A107 = {
+			isa = PBXGroup;
+			children = (00000000000000000000B100, 00000000000000000000A108);
+			sourceTree = "<group>";
+		};
+		00000000000000000000B100 /* BiomedicalApp */ = {
+			isa = PBXGroup;
+			children = (00000000000000000000A102, 00000000000000000000A103, 00000000000000000000A104, 00000000000000000000A105, 00000000000000000000A106);
+			path = BiomedicalApp;
+			sourceTree = "<group>";
+		};
+		00000000000000000000A108 /* Products */ = {
+			isa = PBXGroup;
+			children = (00000000000000000000A109);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+/* Begin PBXNativeTarget section */
+		00000000000000000000A101 /* BiomedicalApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000A110;
+			buildPhases = (00000000000000000000A10A, 00000000000000000000A10C, 00000000000000000000A10B);
+			buildRules = ();
+			dependencies = ();
+			name = BiomedicalApp;
+			productName = BiomedicalApp;
+			productReference = 00000000000000000000A109;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+/* Begin PBXProject section */
+		00000000000000000000A100 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1500; LastUpgradeCheck = 1500; TargetAttributes = {00000000000000000000A101 = {CreatedOnToolsVersion = 15.0; }; }; };
+			buildConfigurationList = 00000000000000000000A10F;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ar;
+			hasScannedForEncodings = 0;
+			knownRegions = (ar, Base);
+			mainGroup = 00000000000000000000A107;
+			productRefGroup = 00000000000000000000A108;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (00000000000000000000A101);
+		};
+/* End PBXProject section */
+/* Begin PBXResourcesBuildPhase section */
+		00000000000000000000A10B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (00000000000000000000A117);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+/* Begin PBXSourcesBuildPhase section */
+		00000000000000000000A10A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (00000000000000000000A113, 00000000000000000000A114, 00000000000000000000A115, 00000000000000000000A116);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+/* Begin XCBuildConfiguration section */
+		00000000000000000000A10D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; }; name = Debug; };
+		00000000000000000000A10E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; }; name = Release; };
+		00000000000000000000A111 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "تطبيق المهندس فيصل"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES; INFOPLIST_KEY_UILaunchStoryboardName = ""; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait; IPHONEOS_DEPLOYMENT_TARGET = 16.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.faisal.biomedical; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		00000000000000000000A112 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "تطبيق المهندس فيصل"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES; INFOPLIST_KEY_UILaunchStoryboardName = ""; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait; IPHONEOS_DEPLOYMENT_TARGET = 16.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.faisal.biomedical; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+/* End XCBuildConfiguration section */
+/* Begin XCConfigurationList section */
+		00000000000000000000A10F = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000A10D, 00000000000000000000A10E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		00000000000000000000A110 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000A111, 00000000000000000000A112); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = 00000000000000000000A100;
+}
