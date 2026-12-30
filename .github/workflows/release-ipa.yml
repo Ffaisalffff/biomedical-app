@@ -1,0 +1,18 @@
+name: Publish IPA to Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download IPA artifact from successful build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh run download 52667940034 --repo ${{ github.repository }} --name BiomedicalApp-unsigned-ipa --dir .
+      - name: Upload IPA to Release v1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v1.0 BiomedicalApp-unsigned.ipa --repo ${{ github.repository }} --clobber
